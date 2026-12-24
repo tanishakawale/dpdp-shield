@@ -26,3 +26,13 @@ The request body contains potentially sensitive text. The service operates local
 6. Review applicable DPDP obligations separately with qualified legal/security reviewers before claiming compliance or processing real data.
 
 Never use real Aadhaar, PAN, financial data or secrets in fixtures or commit history.
+
+## Milestone 2 residual risks
+Locally loaded model weights are trusted deployment artifacts; never let an API
+caller select a model path. Hybrid startup aborts if its model is missing; no
+silent downgrade. Gateway uses the same configured detector on input and output.
+Model false negatives still escape a same-detector recheck, while false positives
+can cause blocked or over-redacted output. This is an experimental synthetic-data
+service, not a safe live transmission boundary. The expanded evaluation measures
+exact spans and not-fully-covered gold spans; it does not establish real-world
+privacy or legal compliance.

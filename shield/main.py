@@ -21,6 +21,8 @@ class Input(BaseModel):
 class Settings:
     api_key: str
     policy: str="redact"
+    detector: str="rules"
+    model_path: str="models/privacy_ner"
 
 class BodyLimit:
     """Bound request size before parsing JSON (including chunked requests)."""
@@ -54,10 +56,17 @@ class BodyLimit:
 
 def create_app(settings: Settings|None=None, provider=None):
     if settings is None:
-        settings=Settings(os.getenv("DPDP_API_KEY",""),os.getenv("DPDP_POLICY","redact"))
-    gateway=Gateway(provider or LocalEchoProvider(),Policy(settings.policy))
+        settings=Settings(os.getenv("DPDP_API_KEY",""),os.getenv("DPDP_POLICY","redact"),
+                          os.getenv("DPDP_DETECTOR","rules"),os.getenv("DPDP_MODEL_PATH","models/privacy_ner"))
+    if settings.detector not in ("rules","hybrid"):
+        raise ValueError("Unknown detector mode")
+    detector=None
+    if settings.detector=="hybrid":
+        from .hybrid import HybridDetector
+        detector=HybridDetector(settings.model_path)
+    gateway=Gateway(provider or LocalEchoProvider(),Policy(settings.policy),detector)
     audit=AuditLog()
-    app=FastAPI(title="DPDP Shield",version="0.1.0",
+    app=FastAPI(title="DPDP Shield",version="0.2.0",
                 description="Local, synthetic-data privacy engineering prototype. No live LLM transmission.")
     app.add_middleware(BodyLimit)
     app.state.audit=audit
@@ -85,7 +94,7 @@ def create_app(settings: Settings|None=None, provider=None):
 
     @app.get("/health")
     def health():
-        return {"status":"ok","mode":"local_dry_run","configured":bool(settings.api_key)}
+        return {"status":"ok","mode":"local_dry_run","configured":bool(settings.api_key),"detector":settings.detector}
 
     @app.post("/v1/inspect",dependencies=[Depends(authorize)])
     def inspect(body: Input):

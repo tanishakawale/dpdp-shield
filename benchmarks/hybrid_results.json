@@ -1,0 +1,378 @@
+{
+  "dataset": "synthetic distinct templates and entity values plus original rule-design smoke cases; exploratory set observed during refinement; not independent or representative",
+  "cases": 77,
+  "split_counts": {
+    "train": 399,
+    "dev": 36,
+    "test": 42
+  },
+  "baseline_rules": {
+    "micro": {
+      "tp": 22,
+      "fp": 2,
+      "fn": 54,
+      "precision": 0.9167,
+      "recall": 0.2895,
+      "f1": 0.44
+    },
+    "per_label": {
+      "AADHAAR": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889
+      },
+      "ADDRESS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 24,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "BANK_ACCOUNT": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "EMAIL": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571
+      },
+      "IFSC": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "PAN": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75
+      },
+      "PERSON": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 27,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "PHONE": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "UPI": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8
+      }
+    },
+    "by_group": {
+      "en": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "hi": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "legacy_ids": {
+        "tp": 22,
+        "fp": 2,
+        "fn": 3,
+        "precision": 0.9167,
+        "recall": 0.88,
+        "f1": 0.898
+      },
+      "mix": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      }
+    },
+    "gold_spans_not_fully_covered": 54,
+    "latency_ms": {
+      "p50": 0.0297,
+      "p95": 0.0565
+    }
+  },
+  "enhanced_rules": {
+    "micro": {
+      "tp": 24,
+      "fp": 2,
+      "fn": 52,
+      "precision": 0.9231,
+      "recall": 0.3158,
+      "f1": 0.4706
+    },
+    "per_label": {
+      "AADHAAR": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889
+      },
+      "ADDRESS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 24,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "BANK_ACCOUNT": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "EMAIL": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "IFSC": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "PAN": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889
+      },
+      "PERSON": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 27,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "PHONE": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "UPI": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8
+      }
+    },
+    "by_group": {
+      "en": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "hi": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "legacy_ids": {
+        "tp": 24,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.9231,
+        "recall": 0.96,
+        "f1": 0.9412
+      },
+      "mix": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      }
+    },
+    "gold_spans_not_fully_covered": 52,
+    "latency_ms": {
+      "p50": 0.0502,
+      "p95": 0.099
+    }
+  },
+  "hybrid": {
+    "micro": {
+      "tp": 60,
+      "fp": 9,
+      "fn": 16,
+      "precision": 0.8696,
+      "recall": 0.7895,
+      "f1": 0.8276
+    },
+    "per_label": {
+      "AADHAAR": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889
+      },
+      "ADDRESS": {
+        "tp": 24,
+        "fp": 2,
+        "fn": 0,
+        "precision": 0.9231,
+        "recall": 1.0,
+        "f1": 0.96
+      },
+      "BANK_ACCOUNT": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "EMAIL": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "IFSC": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "PAN": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889
+      },
+      "PERSON": {
+        "tp": 13,
+        "fp": 4,
+        "fn": 14,
+        "precision": 0.7647,
+        "recall": 0.4815,
+        "f1": 0.5909
+      },
+      "PHONE": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "UPI": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 2,
+        "precision": 0.5,
+        "recall": 0.3333,
+        "f1": 0.4
+      }
+    },
+    "by_group": {
+      "en": {
+        "tp": 11,
+        "fp": 1,
+        "fn": 6,
+        "precision": 0.9167,
+        "recall": 0.6471,
+        "f1": 0.7586
+      },
+      "hi": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.8235,
+        "f1": 0.9032
+      },
+      "legacy_ids": {
+        "tp": 23,
+        "fp": 8,
+        "fn": 2,
+        "precision": 0.7419,
+        "recall": 0.92,
+        "f1": 0.8214
+      },
+      "mix": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1.0,
+        "recall": 0.7059,
+        "f1": 0.8276
+      }
+    },
+    "gold_spans_not_fully_covered": 15,
+    "latency_ms": {
+      "p50": 1.4743,
+      "p95": 1.8487
+    }
+  }
+}

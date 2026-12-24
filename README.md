@@ -1,10 +1,53 @@
 # DPDP Shield
 
-**Milestone 1 — Indian personal-data detection and privacy gateway foundation**
+**Milestone 2 — Hybrid multilingual PII detection (experimental)**
 
 An AI privacy engineering prototype designed to explore protecting personal data before it is sent to large language models. This release uses a local simulated provider: it makes no external LLM requests. Use fictional data only. It is neither production-ready nor a legally certified DPDP compliance product.
 
-## Implemented
+## New in v0.2
+
+- A compact locally trained spaCy named-entity model, integrated via Microsoft Presidio, for PERSON and ADDRESS candidates in English, Hindi and Hinglish.
+- Contextual spaced PAN and bracket-obfuscated email recognition; conservative span fusion.
+- Original rule-only mode remains supported; hybrid mode explicitly enabled.
+- Actual trained weights, synthetic training corpus, checkpoint selection history, comparative exact-span evaluation and coverage checks.
+- Added model integration tests and separate CI job using pinned NLP packages.
+
+### Run hybrid mode
+
+From the repository directory, with Python 3.11/3.12:
+
+~~~powershell
+# Use the Python executable from your project's virtual environment.
+python -m pip install -r requirements-nlp.txt
+$env:DPDP_API_KEY = [guid]::NewGuid().ToString("N")
+$env:DPDP_DETECTOR = "hybrid"
+python -m uvicorn shield.main:app --host 127.0.0.1 --port 8000
+~~~
+
+The included model is already trained. To reproduce training, run
+`python -m shield.train_ner --epochs 12` in the repository root. To compare
+the detectors, run `python -m benchmarks.hybrid_evaluate`.
+With no `DPDP_DETECTOR` set, the original rules detector is selected.
+Hybrid startup fails if local model weights are missing or invalid.
+
+Example: `{"text":"Mera naam Kiran Demo hai. PAN: QWERT 1234 Z"}`.
+Check GET /health for the active detector. No external provider is invoked.
+
+### Exploratory comparison (77 synthetic messages)
+
+| Detector | Precision | Recall | F1 | Gold spans not fully covered |
+|---|---:|---:|---:|---:|
+| Original ID rules | 91.67% | 28.95% | 44.00% | 54 |
+| Enhanced ID rules | 92.31% | 31.58% | 47.06% | 52 |
+| Presidio + local NER + enhanced rules | 86.96% | 78.95% | 82.76% | 15 |
+
+This wider benchmark includes labels unsupported by the original rules and is
+not comparable to the original 35-case F1. Results are exploratory: training
+was refined after observing the initial exploratory set. It still leaks some gold
+spans, increases false positives and cannot safely protect real personal data.
+See [NLP model card](docs/NLP_MODEL_CARD.md) for dataset design and limitations.
+
+## Implemented (original foundation)
 
 - Candidate detection for Aadhaar, PAN, Indian mobile numbers, email, UPI, contextual bank account numbers and IFSC.
 - Rule + context matching in English, Hindi and Hinglish for supported labels.
@@ -83,6 +126,6 @@ Three misses include spaced PAN, text-obfuscated email and an unknown UPI handle
 
 ## Limitations
 
-The detector uses heuristics; it is not NER or a trained multilingual model yet. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. There is no external provider integration, database, encryption vault, RBAC, multi-tenant isolation or legal compliance guarantee in this milestone.
+The original detector uses heuristics; the optional hybrid detector adds a small synthetic-trained NER model with limited generalization. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. There is no external provider integration, database, encryption vault, RBAC, multi-tenant isolation or legal compliance guarantee in this milestone.
 
-Next milestone: train and evaluate an independent multilingual NER layer, compare it against this baseline, and integrate it before enabling an external provider.
+Next milestone: further independent multilingual evaluation and durable tenant-scoped persistence, before enabling any external provider.

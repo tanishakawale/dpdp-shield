@@ -1,0 +1,69 @@
+{
+  "train_cases": 399,
+  "dev_cases": 36,
+  "selection": "highest synthetic development exact-span F1; first tie",
+  "seed": 42,
+  "epochs": 12,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1621.695,
+      "dev_f1": 0.0
+    },
+    {
+      "epoch": 2,
+      "loss": 1301.997,
+      "dev_f1": 0.1951
+    },
+    {
+      "epoch": 3,
+      "loss": 897.198,
+      "dev_f1": 0.8913
+    },
+    {
+      "epoch": 4,
+      "loss": 134.46,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 5,
+      "loss": 2.406,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 6,
+      "loss": 0.0,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 7,
+      "loss": 0.0,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 8,
+      "loss": 0.0,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 9,
+      "loss": 0.0,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 10,
+      "loss": 0.0,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 11,
+      "loss": 0.0,
+      "dev_f1": 0.9505
+    },
+    {
+      "epoch": 12,
+      "loss": 0.0,
+      "dev_f1": 0.9505
+    }
+  ]
+}
