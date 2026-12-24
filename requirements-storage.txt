@@ -1,0 +1,4 @@
+-r requirements-nlp.txt
+psycopg[binary]==3.3.11
+qdrant-client==1.21.0
+cryptography==50.0.0

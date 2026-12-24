@@ -1,8 +1,19 @@
 # DPDP Shield
 
-**Milestone 2 — Hybrid multilingual PII detection (experimental)**
+**Milestone 3 — Durable, tenant-scoped privacy infrastructure (experimental)**
 
 An AI privacy engineering prototype designed to explore protecting personal data before it is sent to large language models. This release uses a local simulated provider: it makes no external LLM requests. Use fictional data only. It is neither production-ready nor a legally certified DPDP compliance product.
+
+## New in v0.3
+
+- PostgreSQL durable audit chains, role-based API keys, enforced tenant row-level security.
+- Explicit synthetic-data AES-256-GCM vault, with tenant and record authenticated metadata.
+- Qdrant similarity search over entity counts only, never text embeddings.
+- Transactional indexing outbox with retry-safe point IDs.
+- Docker Compose for the two databases, local credential generation, and integration tests.
+
+See [storage setup and architecture](docs/STORAGE.md) for complete instructions.
+All operation remains synthetic-only and no external LLM transmission is enabled.
 
 ## New in v0.2
 
@@ -128,4 +139,4 @@ Three misses include spaced PAN, text-obfuscated email and an unknown UPI handle
 
 The original detector uses heuristics; the optional hybrid detector adds a small synthetic-trained NER model with limited generalization. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. There is no external provider integration, database, encryption vault, RBAC, multi-tenant isolation or legal compliance guarantee in this milestone.
 
-Next milestone: further independent multilingual evaluation and durable tenant-scoped persistence, before enabling any external provider.
+Next milestones: privacy workflow development, controlled provider integration with synthetic data only, and independent multilingual evaluation.

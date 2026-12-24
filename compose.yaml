@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: shield_owner
+      POSTGRES_DB: shield
+      POSTGRES_PASSWORD: ${DPDP_DB_OWNER_PASSWORD:?Generate local configuration first}
+      DPDP_DB_APP_PASSWORD: ${DPDP_DB_APP_PASSWORD:?Generate local configuration first}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - shield_postgres:/var/lib/postgresql/data
+      - ./infra/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+      - ./infra/schema.sql:/opt/shield/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shield_owner -d shield"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    environment:
+      QDRANT__SERVICE__API_KEY: ${DPDP_QDRANT_KEY:?Generate local configuration first}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "127.0.0.1:6335:6333"
+    volumes:
+      - shield_qdrant:/qdrant/storage
+volumes:
+  shield_postgres:
+  shield_qdrant:

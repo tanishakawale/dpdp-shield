@@ -36,3 +36,10 @@ can cause blocked or over-redacted output. This is an experimental synthetic-dat
 service, not a safe live transmission boundary. The expanded evaluation measures
 exact spans and not-fully-covered gold spans; it does not establish real-world
 privacy or legal compliance.
+
+## Milestone 3
+See STORAGE.md for tenant, vault, outbox and vector-index controls and residual
+risks. RLS does not protect against app role compromise; a shared service key
+cannot enforce per-tenant Qdrant isolation directly. The vault is opt-in,
+synthetic-only; no automatic raw PII retention. Deletion and key lifecycle
+management are not implemented yet.
