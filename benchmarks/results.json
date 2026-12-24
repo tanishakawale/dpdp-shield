@@ -1,0 +1,113 @@
+{
+  "dataset": "35 hand-authored synthetic cases; overlap with rule design; not independent",
+  "cases": 35,
+  "method": "exact label and original codepoint span",
+  "micro": {
+    "tp": 22,
+    "fp": 2,
+    "fn": 3,
+    "precision": 0.9167,
+    "recall": 0.88,
+    "f1": 0.898
+  },
+  "per_label": {
+    "AADHAAR": {
+      "tp": 4,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889
+    },
+    "PAN": {
+      "tp": 3,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75
+    },
+    "PHONE": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "EMAIL": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1": 0.8571
+    },
+    "UPI": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.6667,
+      "f1": 0.8
+    },
+    "BANK_ACCOUNT": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "IFSC": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "latency_ms": {
+    "p50": 0.019,
+    "p95": 0.0496,
+    "scope": "detector only, this machine, short synthetic strings"
+  },
+  "failure_cases": [
+    {
+      "case": 7,
+      "expected_labels": [
+        "PAN"
+      ],
+      "predicted_labels": []
+    },
+    {
+      "case": 14,
+      "expected_labels": [
+        "EMAIL"
+      ],
+      "predicted_labels": []
+    },
+    {
+      "case": 17,
+      "expected_labels": [
+        "UPI"
+      ],
+      "predicted_labels": []
+    },
+    {
+      "case": 28,
+      "expected_labels": [],
+      "predicted_labels": [
+        "AADHAAR"
+      ]
+    },
+    {
+      "case": 29,
+      "expected_labels": [],
+      "predicted_labels": [
+        "PAN"
+      ]
+    }
+  ]
+}

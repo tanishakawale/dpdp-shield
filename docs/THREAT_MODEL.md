@@ -1,0 +1,28 @@
+# Threat model — milestone 1
+
+## Boundaries and assets
+
+The request body contains potentially sensitive text. The service operates locally. The provider interface receives only the transformed string, and the dry-run provider has no network transport. Candidates are never identity verification results.
+
+## Threats and current controls
+
+| Threat | Current control | Residual risk |
+| --- | --- | --- |
+| Unicode obfuscation | NFKC, decimal conversion, format-control removal | Multicodepoint normalization, homoglyphs, arbitrary separators and semantic evasions are incomplete |
+| Raw payload sent upstream | Policy boundary, transform and recheck | Detection can miss PII; recheck uses the same detector |
+| Sensitive provider output | Scan and redact response | Same detection limitations |
+| Unauthorized calls | Server-configured bearer key | Single shared key; no roles, rotation, tenant separation or TLS termination |
+| Validation error echoes | Generic invalid request response | Reverse proxies, observability agents and crash dumps must also be configured |
+| Request resource abuse | Bounded JSON body and text size | No rate limit or distributed overload protection |
+| Audit mutation | Process-local HMAC-chain verification | Not durable, no independent anchor, process administrators can reset or delete it |
+
+## Next milestones
+
+1. Independent synthetic + curated legally reusable labeled dataset; multilingual NER fine-tuning and exact/partial span benchmarks.
+2. Conservative hybrid decision policy, adversarial corpus, leakage regression coverage and load testing.
+3. PostgreSQL tenant/role controls; isolated reversible pseudonym vault with authenticated encryption and key lifecycle, deletion and retention workflows.
+4. Explicitly configured external LLM transport only after the local detection/policy checks are documented; no arbitrary URL input or raw-payload logs.
+5. React dashboard, authorization and audit UI, Docker and CI integration; test deployment with fake data.
+6. Review applicable DPDP obligations separately with qualified legal/security reviewers before claiming compliance or processing real data.
+
+Never use real Aadhaar, PAN, financial data or secrets in fixtures or commit history.
