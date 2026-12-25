@@ -1,8 +1,10 @@
 # DPDP Shield
 
-**Milestone 7 — Privacy challenge evaluation (experimental)**
+**Milestone 8 — Containerized local privacy gateway (experimental)**
 
 An AI privacy engineering prototype designed to explore protecting personal data before it is sent to large language models. The ordinary chat route uses a local simulated provider. Optional, explicitly enabled fixed-fixture demos can call configured external providers. Use fictional data only. It is neither production-ready nor a legally certified DPDP compliance product.
+
+**Docker deployment:** see [local deployment and security controls](docs/DEPLOYMENT.md). A single loopback dashboard port serves the built React application and the private FastAPI/DB services. Live providers remain disabled in this profile. The original development setup is preserved.
 
 See [synthetic privacy evaluation](docs/EVALUATION.md) for the frozen 396-case challenge, three-detector comparison, leakage and overmask metrics, mock provider-boundary checks, and reproducible reporting. Scores measure this synthetic stress suite, not real-world accuracy.
 
@@ -170,4 +172,4 @@ Three misses include spaced PAN, text-obfuscated email and an unknown UPI handle
 
 The original detector uses heuristics; the optional hybrid detector adds a small synthetic-trained NER model with limited generalization. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. Persistent mode adds database-backed audit, RBAC, tenant isolation and an explicit synthetic-data vault. Only fixed fictional demos may call external providers when enabled. No legal compliance guarantee is made.
 
-Next milestone: deployment and security hardening. Independent evaluation on representative data remains future work.
+Future work: independently collected privacy evaluation, detector improvements, distributed limits, external security review, credential management and production deployment. This repository remains a synthetic-data engineering prototype.

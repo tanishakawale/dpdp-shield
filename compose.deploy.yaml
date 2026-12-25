@@ -1,0 +1,96 @@
+# Same project directory and logical volumes as compose.yaml. No data reset.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: shield_owner
+      POSTGRES_DB: shield
+      POSTGRES_PASSWORD: ${DPDP_DB_OWNER_PASSWORD:?Generate local configuration first}
+      DPDP_DB_APP_PASSWORD: ${DPDP_DB_APP_PASSWORD:?Generate local configuration first}
+    volumes:
+      - shield_postgres:/var/lib/postgresql/data
+      - ./infra/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+      - ./infra/schema.sql:/opt/shield/schema.sql:ro
+    networks: [shield_private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shield_owner -d shield"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    environment:
+      QDRANT__SERVICE__API_KEY: ${DPDP_QDRANT_KEY:?Generate local configuration first}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - shield_qdrant:/qdrant/storage
+    networks: [shield_private]
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DPDP_STORAGE: postgres
+      DPDP_DETECTOR: hybrid
+      DPDP_POLICY: redact
+      DPDP_MODEL_PATH: models/privacy_ner
+      DPDP_DATABASE_URL: postgresql://shield_app:${DPDP_DB_APP_PASSWORD:?Generate local configuration first}@postgres:5432/shield
+      DPDP_QDRANT_URL: http://qdrant:6333
+      DPDP_QDRANT_KEY: ${DPDP_QDRANT_KEY:?Generate local configuration first}
+      DPDP_AUDIT_KEY: ${DPDP_AUDIT_KEY:?Generate local configuration first}
+      DPDP_VAULT_KEY: ${DPDP_VAULT_KEY:?Generate local configuration first}
+      DPDP_API_KEYS: ${DPDP_API_KEYS:?Generate local configuration first}
+      DPDP_ALLOW_PROVIDER_DEMO: "false"
+      NO_PROXY: "127.0.0.1,localhost,postgres,qdrant,backend"
+      no_proxy: "127.0.0.1,localhost,postgres,qdrant,backend"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      ALL_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
+      all_proxy: ""
+    networks: [shield_private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=128m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 192
+    healthcheck:
+      test: ["CMD", "python", "-m", "shield.deploy_health"]
+      interval: 10s
+      timeout: 12s
+      retries: 15
+      start_period: 45s
+  frontend:
+    build:
+      context: dashboard
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks: [shield_private, shield_edge]
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+networks:
+  shield_private:
+    internal: true
+  shield_edge:
+volumes:
+  shield_postgres:
+  shield_qdrant:

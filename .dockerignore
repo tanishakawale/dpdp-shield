@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!requirements-nlp.txt
+!requirements-storage.txt
+!shield/
+!shield/**
+!models/
+!models/privacy_ner/
+!models/privacy_ner/**
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+**/*.key
+**/*.pem

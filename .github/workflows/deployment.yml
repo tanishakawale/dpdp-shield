@@ -1,0 +1,22 @@
+name: Local container deployment
+on: [push, pull_request]
+jobs:
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: dpdp-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m shield.local_setup
+      - run: docker compose -f compose.deploy.yaml config --quiet
+      - run: docker compose -f compose.deploy.yaml up -d --build --wait --wait-timeout 240
+      - run: python -m shield.deployment_smoke
+      - if: always()
+        run: docker compose -f compose.deploy.yaml ps
+      - if: always()
+        # Ephemeral runner/project only, never execute this on an existing local project.
+        run: docker compose -f compose.deploy.yaml down -v
