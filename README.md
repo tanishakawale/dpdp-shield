@@ -1,8 +1,18 @@
 # DPDP Shield
 
-**Milestone 5 — Consent governance and resumable erasure (experimental)**
+**Milestone 6 — Operator dashboard (experimental)**
 
 An AI privacy engineering prototype designed to explore protecting personal data before it is sent to large language models. The ordinary chat route uses a local simulated provider. Optional, explicitly enabled fixed-fixture demos can call configured external providers. Use fictional data only. It is neither production-ready nor a legally certified DPDP compliance product.
+
+## New in v0.6
+
+- React and TypeScript dashboard for the existing FastAPI v0.5 endpoints.
+- Tenant-role navigation, in-memory bearer authentication and same-origin local Vite proxy.
+- Live audit summary, inspection playground, consent and erasure receipts, metadata-only risk search, and opt-in provider fixture controls.
+- No fabricated activity, no browser-persisted keys, no external assets or automatic provider calls.
+- Pinned npm dependencies, frontend type checking, build and API/metric unit tests.
+
+See [dashboard quickstart](docs/DASHBOARD.md). The backend remains the v0.5 API; no database migration is required for this milestone.
 
 ## New in v0.5
 
@@ -158,4 +168,4 @@ Three misses include spaced PAN, text-obfuscated email and an unknown UPI handle
 
 The original detector uses heuristics; the optional hybrid detector adds a small synthetic-trained NER model with limited generalization. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. Persistent mode adds database-backed audit, RBAC, tenant isolation and an explicit synthetic-data vault. Only fixed fictional demos may call external providers when enabled. No legal compliance guarantee is made.
 
-Next milestones: dashboard, independent multilingual evaluation, and deployment hardening.
+Next milestones: independent multilingual evaluation and deployment hardening.
