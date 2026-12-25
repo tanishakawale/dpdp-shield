@@ -7,6 +7,7 @@ from time import perf_counter
 from uuid import uuid4, UUID
 from .credentials import KeyRegistry, Principal
 from typing import Literal
+from .providers import ProviderConfig, ProviderDemo, DemoBudgetExceeded, DemoUnavailable
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -32,6 +33,17 @@ class Settings:
     vault_key: str=""
     qdrant_url: str=""
     qdrant_key: str=""
+    allow_provider_demo: bool=False
+    openai_key: str=""
+    openai_model: str=""
+    gemini_key: str=""
+    gemini_model: str=""
+
+class DemoInput(BaseModel):
+    model_config=ConfigDict(extra="forbid",strict=True)
+    provider: Literal["gemini","openai"]
+    fixture: Literal["hinglish_pan","english_email","hindi_name"]
+    confirm_external: Literal[True]
 
 class VaultInput(BaseModel):
     model_config=ConfigDict(extra="forbid",strict=True)
@@ -75,14 +87,17 @@ class BodyLimit:
             return await receive()
         await self.app(scope,replay,send)
 
-def create_app(settings: Settings|None=None, provider=None):
+def create_app(settings: Settings|None=None, provider=None, *, demo_transport=None):
     if settings is None:
         settings=Settings(os.getenv("DPDP_API_KEY",""),os.getenv("DPDP_POLICY","redact"),
                           os.getenv("DPDP_DETECTOR","rules"),os.getenv("DPDP_MODEL_PATH","models/privacy_ner"),
                           os.getenv("DPDP_STORAGE","memory"),os.getenv("DPDP_API_KEYS",""),
                           os.getenv("DPDP_DATABASE_URL",""),os.getenv("DPDP_AUDIT_KEY",""),
                           os.getenv("DPDP_VAULT_KEY",""),os.getenv("DPDP_QDRANT_URL",""),
-                          os.getenv("DPDP_QDRANT_KEY",""))
+                          os.getenv("DPDP_QDRANT_KEY",""),
+                          os.getenv("DPDP_ALLOW_PROVIDER_DEMO","false").lower()=="true",
+                          os.getenv("DPDP_OPENAI_KEY",""),os.getenv("DPDP_OPENAI_MODEL",""),
+                          os.getenv("DPDP_GEMINI_KEY",""),os.getenv("DPDP_GEMINI_MODEL",""))
     if settings.detector not in ("rules","hybrid"):
         raise ValueError("Unknown detector mode")
     detector=None
@@ -110,8 +125,20 @@ def create_app(settings: Settings|None=None, provider=None):
         else:
             audit.append(*args)
 
-    app=FastAPI(title="DPDP Shield",version="0.3.0",
-                description="Local, synthetic-data privacy engineering prototype. No live LLM transmission.")
+    demo=None
+    if settings.allow_provider_demo:
+        if not store or settings.detector!="hybrid":
+            raise ValueError("Live demos require persistent audit and hybrid detection")
+        configs={}
+        for name,key,model in (("openai",settings.openai_key,settings.openai_model),("gemini",settings.gemini_key,settings.gemini_model)):
+            if key or model:
+                configs[name]=ProviderConfig(name,model,key)
+        if not configs:
+            raise ValueError("Configure at least one demo provider")
+        demo=ProviderDemo(configs,gateway,transport=demo_transport)
+
+    app=FastAPI(title="DPDP Shield",version="0.4.0",
+                description="Synthetic-data privacy engineering prototype. Arbitrary text stays local; optional fixed-fixture provider demos.")
     app.add_middleware(BodyLimit)
     app.state.audit=audit
     bearer=HTTPBearer(auto_error=False)
@@ -149,7 +176,7 @@ def create_app(settings: Settings|None=None, provider=None):
 
     @app.get("/health")
     def health():
-        return {"status":"ok","mode":"local_dry_run","configured":bool(key_registry or settings.api_key),"detector":settings.detector,"storage":settings.storage}
+        return {"status":"ok","mode":"local_dry_run","configured":bool(key_registry or settings.api_key),"detector":settings.detector,"storage":settings.storage,"live_fixture_demo":demo is not None}
 
     @app.post("/v1/inspect")
     def inspect(body: Input,principal: Principal=Depends(authorize)):
@@ -180,6 +207,31 @@ def create_app(settings: Settings|None=None, provider=None):
     @app.get("/v1/me")
     def me(principal: Principal=Depends(authorize)):
         return {"tenant":principal.tenant,"role":principal.role}
+
+    @app.get("/v1/providers")
+    def provider_catalog(principal: Principal=Depends(authorize)):
+        require(principal,{"admin"})
+        return {"enabled":demo is not None,**(demo.catalog() if demo else {"providers":[],"fixtures":[]})}
+
+    @app.post("/v1/provider/demo")
+    def provider_demo(body: DemoInput,principal: Principal=Depends(authorize)):
+        require(principal,{"admin"})
+        if demo is None:
+            raise HTTPException(503,"External fixture demos are disabled")
+        started=perf_counter()
+        operation=body.provider+"_demo"
+        def record_intent():
+            append(principal,str(uuid4()),operation,"started",{},0.0)
+        try:
+            result=demo.run(body.provider,body.fixture,before_send=record_intent)
+        except DemoBudgetExceeded:
+            raise HTTPException(429,"Local demo attempt limit reached") from None
+        except (DemoUnavailable,GatewayUnavailable):
+            append(principal,str(uuid4()),operation,"failed",{},(perf_counter()-started)*1000)
+            raise HTTPException(503,"External fixture demo unavailable") from None
+        rid=str(uuid4())
+        append(principal,rid,operation,result["outcome"],result["counts"],(perf_counter()-started)*1000)
+        return {"request_id":rid,**result}
 
     if store:
         @app.post("/v1/vault",status_code=201)

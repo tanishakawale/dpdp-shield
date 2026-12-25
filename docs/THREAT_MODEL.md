@@ -43,3 +43,11 @@ risks. RLS does not protect against app role compromise; a shared service key
 cannot enforce per-tenant Qdrant isolation directly. The vault is opt-in,
 synthetic-only; no automatic raw PII retention. Deletion and key lifecycle
 management are not implemented yet.
+
+## Milestone 4
+External calls are disabled unless configured explicitly, require an administrator
+and confirmation, and accept only checked-in fictional fixture IDs. General
+chat stays local. Fixed hosts, disabled redirects, bounded output and response
+size, process-local attempt budget, audited intent and safe generic errors limit
+demo exposure. The output detector is not perfect. Provider account terms and
+retention are outside application control. This is not a production PII gateway.

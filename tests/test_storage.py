@@ -146,3 +146,33 @@ class PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual(client.post("/v1/index/sync",headers=auth("a")).json()["indexed"],1)
         self.assertEqual(client.post("/v1/index/search",json={"counts":{"PAN":1}},headers=auth("b")).json()["matches"],[])
         self.assertEqual(len(client.post("/v1/index/search",json={"counts":{"PAN":1}},headers=auth("u")).json()["matches"]),1)
+    def test_live_fixture_api_is_admin_only_and_audited(self):
+        import httpx
+        from qdrant_client import QdrantClient
+        cfg=json.loads(key_config())
+        for entry in cfg: entry["tenant"]=self.alpha if entry["tenant"]=="alpha" else self.beta
+        settings=Settings("",detector="hybrid",storage="postgres",key_config=json.dumps(cfg),database_url=DSN,
+                          audit_key=(b"a"*32).hex(),vault_key=(b"b"*32).hex(),qdrant_url="http://localhost:6335",qdrant_key="test",
+                          allow_provider_demo=True,openai_key="fake",openai_model="fake-model")
+        calls=[]
+        def fake_http(req):
+            body=json.loads(req.content)
+            calls.append(body["input"])
+            self.assertNotIn("Kiran Demo",body["input"])
+            self.assertNotIn("QWERT 1234 Z",body["input"])
+            audit=self.store.snapshot(self.alpha)
+            self.assertTrue(any(e["payload"]["operation"]=="openai_demo" and e["payload"]["outcome"]=="started" for e in audit["entries"]))
+            return httpx.Response(200,json={"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"Done."}]}],
+                                            "usage":{"input_tokens":12,"output_tokens":3,"total_tokens":15}})
+        with patch("qdrant_client.QdrantClient",return_value=QdrantClient(":memory:")):
+            client=TestClient(create_app(settings,demo_transport=httpx.MockTransport(fake_http)))
+        auth=lambda k:{"Authorization":"Bearer "+k}
+        body={"provider":"openai","fixture":"hinglish_pan","confirm_external":True}
+        self.assertEqual(client.post("/v1/provider/demo",headers=auth("o"),json=body).status_code,403)
+        self.assertEqual(calls,[])
+        r=client.post("/v1/provider/demo",headers=auth("a"),json=body)
+        self.assertEqual(r.status_code,200,r.json())
+        self.assertEqual(r.json()["usage"]["total_tokens"],15)
+        self.assertEqual(len(calls),1)
+        self.assertEqual(self.store.snapshot(self.beta)["total_entries"],0)
+        self.assertTrue(self.store.snapshot(self.alpha)["integrity_verified"])

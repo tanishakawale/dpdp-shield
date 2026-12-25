@@ -48,7 +48,7 @@ class PostgresStore:
     def append(self,tenant,request_id,operation,outcome,counts,latency_ms):
         from psycopg.types.json import Jsonb
         risk_vector(counts)
-        if operation not in {"inspect","chat","vault_store","vault_read"} or outcome not in {"completed","blocked","failed"}:
+        if operation not in {"inspect","chat","vault_store","vault_read","openai_demo","gemini_demo"} or outcome not in {"completed","blocked","failed","started"}:
             raise ValueError("invalid audit fields")
         payload={"request_id":str(UUID(str(request_id))),"operation":operation,"outcome":outcome,
                  "counts":dict(counts),"latency_ms":round(latency_ms,3),"timestamp":datetime.now(timezone.utc).isoformat()}

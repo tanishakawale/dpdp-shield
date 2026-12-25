@@ -1,8 +1,17 @@
 # DPDP Shield
 
-**Milestone 3 — Durable, tenant-scoped privacy infrastructure (experimental)**
+**Milestone 4 — Controlled external provider integration (experimental)**
 
-An AI privacy engineering prototype designed to explore protecting personal data before it is sent to large language models. This release uses a local simulated provider: it makes no external LLM requests. Use fictional data only. It is neither production-ready nor a legally certified DPDP compliance product.
+An AI privacy engineering prototype designed to explore protecting personal data before it is sent to large language models. The ordinary chat route uses a local simulated provider. Optional, explicitly enabled fixed-fixture demos can call configured external providers. Use fictional data only. It is neither production-ready nor a legally certified DPDP compliance product.
+
+## New in v0.4
+
+- OpenAI Responses API and Gemini generateContent adapters for explicitly approved, fixed fictional fixtures.
+- Admin-only, default-disabled, bounded external demos; ordinary text stays local.
+- Fixture coverage verification, response redaction, pre-send durable audit, no retries or redirects.
+- Reported token usage and latency, mocked API contract tests and local demo key rotation.
+
+See [provider setup](docs/PROVIDERS.md) for requirements and limitations.
 
 ## New in v0.3
 
@@ -13,7 +22,7 @@ An AI privacy engineering prototype designed to explore protecting personal data
 - Docker Compose for the two databases, local credential generation, and integration tests.
 
 See [storage setup and architecture](docs/STORAGE.md) for complete instructions.
-All operation remains synthetic-only and no external LLM transmission is enabled.
+All operation remains synthetic-only. External provider demos are disabled by default.
 
 ## New in v0.2
 
@@ -137,6 +146,6 @@ Three misses include spaced PAN, text-obfuscated email and an unknown UPI handle
 
 ## Limitations
 
-The original detector uses heuristics; the optional hybrid detector adds a small synthetic-trained NER model with limited generalization. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. There is no external provider integration, database, encryption vault, RBAC, multi-tenant isolation or legal compliance guarantee in this milestone.
+The original detector uses heuristics; the optional hybrid detector adds a small synthetic-trained NER model with limited generalization. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. Persistent mode adds database-backed audit, RBAC, tenant isolation and an explicit synthetic-data vault. Only fixed fictional demos may call external providers when enabled. No legal compliance guarantee is made.
 
-Next milestones: privacy workflow development, controlled provider integration with synthetic data only, and independent multilingual evaluation.
+Next milestones: privacy workflows and independent multilingual evaluation.
