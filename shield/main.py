@@ -8,6 +8,7 @@ from uuid import uuid4, UUID
 from .credentials import KeyRegistry, Principal
 from typing import Literal
 from .providers import ProviderConfig, ProviderDemo, DemoBudgetExceeded, DemoUnavailable
+from .governance import Governance, SubjectMissing, SubjectInactive
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -50,6 +51,23 @@ class VaultInput(BaseModel):
     label: Literal["AADHAAR","PAN","PHONE","EMAIL","UPI","BANK_ACCOUNT","IFSC","PERSON","ADDRESS"]
     value: str=Field(min_length=1,max_length=2000)
     synthetic_only: Literal[True]
+
+class ConsentInput(BaseModel):
+    model_config=ConfigDict(extra="forbid",strict=True)
+    purpose: Literal["support_demo"]
+    notice_version: Literal["demo-v1"]
+    consent: Literal[True]
+    synthetic_only: Literal[True]
+    retention_days: int=Field(ge=1,le=90)
+
+class ErasureInput(BaseModel):
+    model_config=ConfigDict(extra="forbid",strict=True)
+    confirm_erasure: Literal[True]
+
+class SweepInput(BaseModel):
+    model_config=ConfigDict(extra="forbid",strict=True)
+    confirm_erasure: Literal[True]
+    limit: int=Field(default=10,ge=1,le=20)
 
 class RiskInput(BaseModel):
     model_config=ConfigDict(extra="forbid",strict=True)
@@ -137,7 +155,7 @@ def create_app(settings: Settings|None=None, provider=None, *, demo_transport=No
             raise ValueError("Configure at least one demo provider")
         demo=ProviderDemo(configs,gateway,transport=demo_transport)
 
-    app=FastAPI(title="DPDP Shield",version="0.4.0",
+    app=FastAPI(title="DPDP Shield",version="0.5.0",
                 description="Synthetic-data privacy engineering prototype. Arbitrary text stays local; optional fixed-fixture provider demos.")
     app.add_middleware(BodyLimit)
     app.state.audit=audit
@@ -234,6 +252,53 @@ def create_app(settings: Settings|None=None, provider=None, *, demo_transport=No
         return {"request_id":rid,**result}
 
     if store:
+        governance=Governance(store,index)
+        @app.exception_handler(SubjectMissing)
+        async def subject_missing(request: Request,exc: SubjectMissing):
+            return JSONResponse(status_code=404,content={"detail":"Subject not found"})
+
+        @app.exception_handler(SubjectInactive)
+        async def subject_inactive(request: Request,exc: SubjectInactive):
+            return JSONResponse(status_code=409,content={"detail":"Consent inactive or expired"})
+
+        @app.get("/v1/consent/notice")
+        def notice(principal: Principal=Depends(authorize)):
+            return {"notice_version":"demo-v1","purpose":"support_demo",
+                    "text":"Fictional data only. Local inspection and optional encrypted synthetic vault. Entity-count risk index. Withdrawal initiates erasure; audit metadata and receipt are retained. No external AI transmission on subject routes.",
+                    "retention_days":{"minimum":1,"maximum":90}}
+
+        @app.post("/v1/subjects",status_code=201)
+        def consent(body: ConsentInput,principal: Principal=Depends(authorize)):
+            require(principal,{"admin"})
+            return governance.grant(principal.tenant,body.retention_days)
+
+        @app.get("/v1/subjects/{subject_id}")
+        def consent_status(subject_id: UUID,principal: Principal=Depends(authorize)):
+            require(principal,{"admin","auditor"})
+            return governance.status(principal.tenant,subject_id)
+
+        @app.post("/v1/subjects/{subject_id}/inspect")
+        def subject_inspect(subject_id: UUID,body: Input,principal: Principal=Depends(authorize)):
+            require(principal,{"admin","operator"})
+            return governance.inspect(principal.tenant,subject_id,body.text,gateway)
+
+        @app.post("/v1/subjects/{subject_id}/vault",status_code=201)
+        def subject_vault(subject_id: UUID,body: VaultInput,principal: Principal=Depends(authorize)):
+            require(principal,{"admin"})
+            return governance.vault(principal.tenant,subject_id,body.label,body.value)
+
+        @app.post("/v1/subjects/{subject_id}/withdraw")
+        @app.post("/v1/subjects/{subject_id}/erase")
+        def erase_subject(subject_id: UUID,body: ErasureInput,principal: Principal=Depends(authorize)):
+            require(principal,{"admin"})
+            receipt=governance.erase(principal.tenant,subject_id)
+            return JSONResponse(status_code=200 if receipt["status"]=="erased" else 202,content=receipt)
+
+        @app.post("/v1/retention/sweep")
+        def retention_sweep(body: SweepInput,principal: Principal=Depends(authorize)):
+            require(principal,{"admin"})
+            return governance.sweep(principal.tenant,body.limit)
+
         @app.post("/v1/vault",status_code=201)
         def vault_store(body: VaultInput,principal: Principal=Depends(authorize)):
             require(principal,{"admin"})
@@ -252,7 +317,7 @@ def create_app(settings: Settings|None=None, provider=None, *, demo_transport=No
         def index_search(body: RiskInput,principal: Principal=Depends(authorize)):
             require(principal,{"auditor","admin"})
             try:
-                return {"matches":index.search(principal.tenant,body.counts,body.limit),"feature_type":"entity_counts_only"}
+                return {"matches":index.visible_search(store,principal.tenant,body.counts,body.limit),"feature_type":"entity_counts_only"}
             except ValueError:
                 raise HTTPException(422,"Invalid risk query") from None
     return app

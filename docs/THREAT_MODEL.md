@@ -51,3 +51,21 @@ chat stays local. Fixed hosts, disabled redirects, bounded output and response
 size, process-local attempt budget, audited intent and safe generic errors limit
 demo exposure. The output detector is not perfect. Provider account terms and
 retention are outside application control. This is not a production PII gateway.
+
+## Milestone 5
+The governance API creates opaque synthetic subject identifiers, retains an
+explicit notice version, purpose and expiry, and permits only active consent
+on subject-bound inspection and vault writes. Withdrawal commits SQL deletion
+and disables subject processing before remote deletion begins. A persistent
+target table and stable point IDs support idempotent retries; search verifies
+the SQL relationship and hides pending or expired points. The same tenant
+transaction lock coordinates vector synchronization, reads and deletion
+across worker processes. A compromised app role or direct Qdrant client can
+bypass application checks; this is a trusted-service local prototype.
+
+The demo does not authenticate the actual data principal, implement a general
+legal basis or exceptions/legal holds, guarantee erasure of backups/WAL,
+replicas, provider data, files, old unlinked records or audit metadata, or
+schedule retention automatically. Uvicorn may log opaque UUID URL paths.
+Retained audit metadata and tombstones may still be linkable. No production
+or statutory compliance assertion is made.

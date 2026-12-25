@@ -9,6 +9,7 @@ from uuid import UUID,uuid4
 from .audit import canonical
 from .detection import LABELS
 from .vault import VaultCipher
+from .governance import lock_tenant
 
 FEATURES=(*LABELS,"PERSON","ADDRESS")
 ZERO="0"*64
@@ -29,8 +30,8 @@ class PostgresStore:
             role=conn.execute("SELECT rolname,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user").fetchone()
             if role["rolname"]!="shield_app" or role["rolsuper"] or role["rolbypassrls"]:
                 raise ValueError("Use the unprivileged shield_app database role")
-            flags=conn.execute("SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class WHERE oid IN ('shield.audit'::regclass,'shield.vault'::regclass,'shield.vector_outbox'::regclass)").fetchall()
-            if len(flags)!=3 or any(not r["relrowsecurity"] or not r["relforcerowsecurity"] for r in flags):
+            flags=conn.execute("SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class WHERE oid IN ('shield.audit'::regclass,'shield.vault'::regclass,'shield.vector_outbox'::regclass,'shield.subject'::regclass,'shield.erase_target'::regclass)").fetchall()
+            if len(flags)!=5 or any(not r["relrowsecurity"] or not r["relforcerowsecurity"] for r in flags):
                 raise ValueError("Tenant RLS is missing")
 
     @contextmanager
@@ -55,16 +56,16 @@ class PostgresStore:
         with self.tx(tenant) as conn:
             self._append(conn,tenant,payload,Jsonb)
 
-    def _append(self,conn,tenant,payload,Jsonb):
+    def _append(self,conn,tenant,payload,Jsonb,subject_id=None):
         # Transaction lock serializes appends for a given tenant, including when empty.
-        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",(tenant,))
+        lock_tenant(conn,tenant)
         last=conn.execute("SELECT digest FROM shield.audit WHERE tenant=%s ORDER BY seq DESC LIMIT 1",(tenant,)).fetchone()
         previous=last["digest"] if last else ZERO
         conn.execute("INSERT INTO shield.audit(tenant,request_id,payload,previous,digest) VALUES (%s,%s,%s,%s,%s)",
                      (tenant,payload["request_id"],Jsonb(payload),previous,self.digest(tenant,payload,previous)))
         if payload["operation"] in {"inspect","chat"} and any(payload["counts"].values()):
-            conn.execute("INSERT INTO shield.vector_outbox(tenant,request_id,counts) VALUES (%s,%s,%s)",
-                         (tenant,payload["request_id"],Jsonb(payload["counts"])))
+            conn.execute("INSERT INTO shield.vector_outbox(tenant,request_id,counts,subject_id) VALUES (%s,%s,%s,%s)",
+                         (tenant,payload["request_id"],Jsonb(payload["counts"]),subject_id))
 
     def snapshot(self,tenant):
         # Bound returned rows; verification streams the full tenant chain.
@@ -99,7 +100,11 @@ class PostgresStore:
     def read_secret(self,tenant,record_id):
         from psycopg.types.json import Jsonb
         with self.tx(tenant) as conn:
-            row=conn.execute("SELECT id,label,nonce,ciphertext,key_version FROM shield.vault WHERE tenant=%s AND id=%s",
+            lock_tenant(conn,tenant)
+            row=conn.execute("""SELECT v.id,v.label,v.nonce,v.ciphertext,v.key_version FROM shield.vault v
+                             WHERE v.tenant=%s AND v.id=%s AND (v.subject_id IS NULL OR EXISTS
+                             (SELECT 1 FROM shield.subject s WHERE s.tenant=v.tenant AND s.id=v.subject_id
+                              AND s.state='active' AND s.expires_at>clock_timestamp()))""",
                              (tenant,record_id)).fetchone()
             if not row: return None
             value=self.vault.open(tenant,row["id"],row["label"],row["nonce"],row["ciphertext"],row["key_version"])
@@ -143,11 +148,38 @@ class RiskIndex:
                 if p.payload and p.payload.get("tenant")==tenant and p.payload.get("request_id")]
 
     def sync(self,store,tenant,limit=100):
-        # Commit the vector under a stable ID before acknowledging the outbox row.
-        # A crash between those steps can be retried without creating duplicate points.
-        count=0
-        for row in store.pending(tenant,limit):
-            self.upsert(tenant,row["request_id"],row["counts"])
-            store.mark_indexed(tenant,row["request_id"])
-            count+=1
-        return count
+        # Serialize against erasure for this tenant across processes, not only threads.
+        with store.tx(tenant) as conn:
+            lock_tenant(conn,tenant)
+            rows=conn.execute("""SELECT o.request_id,o.counts FROM shield.vector_outbox o
+                WHERE o.tenant=%s AND NOT o.indexed AND (o.subject_id IS NULL OR EXISTS
+                (SELECT 1 FROM shield.subject s WHERE s.tenant=o.tenant AND s.id=o.subject_id
+                 AND s.state='active' AND s.expires_at>clock_timestamp()))
+                ORDER BY o.request_id LIMIT %s""",(tenant,limit)).fetchall()
+            for row in rows:
+                self.upsert(tenant,row["request_id"],row["counts"])
+                conn.execute("UPDATE shield.vector_outbox SET indexed=true WHERE tenant=%s AND request_id=%s",(tenant,row["request_id"]))
+            return len(rows)
+
+    def visible_search(self,store,tenant,counts,limit=10):
+        # Suppress expired, erased or orphaned index points even when Qdrant is behind.
+        with store.tx(tenant) as conn:
+            lock_tenant(conn,tenant)
+            matches=self.search(tenant,counts,limit)
+            ids=[UUID(m["request_id"]) for m in matches]
+            if not ids: return []
+            visible=conn.execute("""SELECT o.request_id FROM shield.vector_outbox o
+                WHERE o.tenant=%s AND o.request_id=ANY(%s) AND (o.subject_id IS NULL OR EXISTS
+                (SELECT 1 FROM shield.subject s WHERE s.tenant=o.tenant AND s.id=o.subject_id
+                 AND s.state='active' AND s.expires_at>clock_timestamp()))""",(tenant,ids)).fetchall()
+            allowed={str(r["request_id"]) for r in visible}
+            return [m for m in matches if m["request_id"] in allowed]
+
+    def delete_verified(self,tenant,request_ids):
+        from qdrant_client import models
+        ids=[self.point_id(tenant,rid) for rid in request_ids]
+        if not ids: return
+        with self.lock:
+            self.client.delete(self.collection,points_selector=models.PointIdsList(points=ids),wait=True)
+            remaining=self.client.retrieve(self.collection,ids=ids,with_payload=False,with_vectors=False)
+            if remaining: raise RuntimeError("index deletion not verified")

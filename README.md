@@ -1,8 +1,18 @@
 # DPDP Shield
 
-**Milestone 4 — Controlled external provider integration (experimental)**
+**Milestone 5 — Consent governance and resumable erasure (experimental)**
 
 An AI privacy engineering prototype designed to explore protecting personal data before it is sent to large language models. The ordinary chat route uses a local simulated provider. Optional, explicitly enabled fixed-fixture demos can call configured external providers. Use fictional data only. It is neither production-ready nor a legally certified DPDP compliance product.
+
+## New in v0.5
+
+- Tenant-scoped synthetic consent receipts, fixed notice/version/purpose and 1–90-day retention.
+- Consent-gated inspection and encrypted vault routes; expired or withdrawn subjects fail closed.
+- Transactional PostgreSQL deletion plus durable Qdrant deletion targets, bounded resumable batches, verified point absence and metadata-only completion receipts.
+- Tenant-serialized index synchronization and deletion; search suppresses expired or erased points even while remote deletion is pending.
+- Explicit retention sweep and live cross-store smoke test. Legacy unlinked synthetic records and audit metadata remain outside subject erasure.
+
+See [governance setup and limitations](docs/GOVERNANCE.md). Existing installations must apply the non-destructive schema migration before starting v0.5.
 
 ## New in v0.4
 
@@ -11,7 +21,7 @@ An AI privacy engineering prototype designed to explore protecting personal data
 - Fixture coverage verification, response redaction, pre-send durable audit, no retries or redirects.
 - Reported token usage and latency, mocked API contract tests and local demo key rotation.
 
-See [provider setup](docs/PROVIDERS.md) for requirements and limitations.
+See [provider setup](docs/PROVIDERS.md) for requirements and limitations. A live Gemini 3.6 Flash synthetic-email test completed on 25 December 2026; 53 total tokens, 59.91 s provider latency, one input email and one output person detected. OpenAI is mock-tested. This is one observed result, not a performance benchmark.
 
 ## New in v0.3
 
@@ -148,4 +158,4 @@ Three misses include spaced PAN, text-obfuscated email and an unknown UPI handle
 
 The original detector uses heuristics; the optional hybrid detector adds a small synthetic-trained NER model with limited generalization. It does not verify ID authenticity, find all names/addresses, recognize arbitrary obfuscation, or ensure every sensitive value is removed. Labels and confidence levels are heuristic. Use only synthetic data in this version. Synthetic metrics are not real-world accuracy. The in-memory audit key and entries disappear on restart, and chaining cannot prove an administrator did not delete the entire log. Persistent mode adds database-backed audit, RBAC, tenant isolation and an explicit synthetic-data vault. Only fixed fictional demos may call external providers when enabled. No legal compliance guarantee is made.
 
-Next milestones: privacy workflows and independent multilingual evaluation.
+Next milestones: dashboard, independent multilingual evaluation, and deployment hardening.

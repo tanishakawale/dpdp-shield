@@ -43,6 +43,20 @@ def main():
         assert index.search(other,{"PAN":1,"PERSON":1})==[]
         assert store.snapshot(tenant)["integrity_verified"]
         print("Live PostgreSQL + Qdrant HTTP smoke test: PASS")
+        from shield.governance import Governance
+        from shield.gateway import Gateway,Policy,LocalEchoProvider
+        gov=Governance(store,index)
+        subject=gov.grant(tenant,1)["subject_id"]
+        record=gov.vault(tenant,subject,"EMAIL","fictional@example.test")["id"]
+        req=gov.inspect(tenant,subject,"Email demo@example.test",Gateway(LocalEchoProvider(),Policy("redact")))["request_id"]
+        assert index.sync(store,tenant)==1
+        assert any(m["request_id"]==req for m in index.visible_search(store,tenant,{"EMAIL":1}))
+        receipt=gov.erase(tenant,subject)
+        assert receipt["status"]=="erased" and receipt["vault_records_deleted"]==1
+        assert store.read_secret(tenant,record) is None
+        assert not any(m["request_id"]==req for m in index.search(tenant,{"EMAIL":1}))
+        assert store.snapshot(tenant)["integrity_verified"]
+        print("Live cross-store consent and erasure smoke test: PASS")
     finally:
         client.close()
 
